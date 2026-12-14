@@ -1,0 +1,11 @@
+.env
+*.env
+*.key
+*.asc
+*.pem
+server/data/
+server/nexus-secrets.json
+project/keys/
+__pycache__/
+dist/
+delivery.json
