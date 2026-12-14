@@ -1,0 +1,23 @@
+[Unit]
+Description=Nexus package import for %i
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+User=import-%i
+Group=nx-%i
+EnvironmentFile=/etc/nx-import/%i.env
+Environment=SPOOL=/srv/nx-drop/%i
+Environment=ALLOWED_SIGNERS=/etc/nx-import/%i.signers
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -u /opt/nx-import/receiver.py %i
+TimeoutStartSec=2h
+UMask=0027
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/nx-drop/%i/in /srv/nx-drop/%i/out
+MemoryMax=1G

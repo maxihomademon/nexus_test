@@ -1,0 +1,11 @@
+[Unit]
+Description=Check Nexus SFTP inbox for %i
+
+[Timer]
+OnBootSec=45s
+OnUnitInactiveSec=15s
+AccuracySec=3s
+Unit=nx-import@%i.service
+
+[Install]
+WantedBy=timers.target

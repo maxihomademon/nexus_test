@@ -1,0 +1,9 @@
+\set ON_ERROR_STOP on
+\getenv app_password NEXUS_DB_PASSWORD
+CREATE ROLE nexus LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD :'app_password';
+CREATE DATABASE nexus OWNER nexus ENCODING 'UTF8' LC_COLLATE 'en_US.utf8' LC_CTYPE 'en_US.utf8' TEMPLATE template0;
+\connect nexus
+SET ROLE nexus;
+CREATE SCHEMA nexus AUTHORIZATION nexus;
+CREATE EXTENSION pg_trgm SCHEMA nexus;
+ALTER ROLE nexus IN DATABASE nexus SET search_path TO nexus;

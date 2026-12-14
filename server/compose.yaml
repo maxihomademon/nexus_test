@@ -1,0 +1,45 @@
+services:
+  db:
+    image: ${PG_IMAGE:-postgres:16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37}
+    restart: unless-stopped
+    stop_grace_period: 2m
+    command: ["postgres", "-c", "max_connections=200"]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run init.sh}
+      NEXUS_DB_PASSWORD: ${NEXUS_DB_PASSWORD:?Run init.sh}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/10-nexus.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "PGPASSWORD=$$NEXUS_DB_PASSWORD psql -h 127.0.0.1 -U nexus -d nexus -Atqc 'SELECT nexus.similarity(quote_literal(1),quote_literal(1))' | grep -qx 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+  nexus:
+    depends_on:
+      db:
+        condition: service_healthy
+    image: ${NEXUS_IMAGE:-sonatype/nexus3:3.99.2@sha256:a42004464801b1d873efade58fc8b9a974bd2855362b0fd034eed9102a92c94b}
+    restart: unless-stopped
+    stop_grace_period: 2m
+    ports:
+      - "127.0.0.1:${NEXUS_HTTP_PORT:-8081}:8081"
+    environment:
+      NEXUS_DATASTORE_NEXUS_JDBCURL: "jdbc:postgresql://db:5432/nexus?currentSchema=nexus"
+      NEXUS_DATASTORE_NEXUS_USERNAME: nexus
+      NEXUS_DATASTORE_NEXUS_PASSWORD: ${NEXUS_DB_PASSWORD:?Run init.sh}
+      NEXUS_SECRETS_KEY_FILE: /run/nexus-secrets.json
+    ulimits:
+      nofile:
+        soft: ${NEXUS_NOFILE:-65536}
+        hard: ${NEXUS_NOFILE:-65536}
+    volumes:
+      - ./data:/nexus-data
+      - type: bind
+        source: ./nexus-secrets.json
+        target: /run/nexus-secrets.json
+        read_only: true
+        bind:
+          create_host_path: false
+volumes:
+  pgdata:

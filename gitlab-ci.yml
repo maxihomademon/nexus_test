@@ -1,0 +1,33 @@
+# Добавьте stage nexus_publish после тестов, nexus_send последним.
+# Замените build_packages на имя вашего задания сборки.
+.nexus_common:
+  tags: [nexus-office]
+  rules:
+    - if: '$CI_COMMIT_REF_PROTECTED == "true" && $CI_COMMIT_BRANCH =~ /^(release|testing|developer)$/'
+  resource_group: nexus-$CI_COMMIT_REF_SLUG
+  interruptible: false
+
+publish_office:
+  extends: .nexus_common
+  stage: nexus_publish
+  dependencies: [build_packages]
+  environment:
+    name: office/$CI_COMMIT_BRANCH
+    action: prepare
+  script:
+    - python3 delivery/office.py publish "$CI_COMMIT_BRANCH"
+  artifacts:
+    paths: [delivery.json]
+    expire_in: 180 days
+
+send_project:
+  extends: .nexus_common
+  stage: nexus_send
+  dependencies: [publish_office]
+  environment:
+    name: project/$CI_COMMIT_BRANCH
+  when: manual
+  allow_failure: true
+  timeout: 1h
+  script:
+    - python3 delivery/office.py send "$CI_COMMIT_BRANCH"
